@@ -13,12 +13,12 @@ use App\Models\PackagingItem;
 use App\Models\Product;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Flex;
 use Filament\Schemas\Components\Grid;
@@ -101,6 +101,7 @@ class OrderForm
                                 DatePicker::make('ordered_at')
                                     ->label('تاریخ سفارش')
                                     ->jalali()
+                                    ->closeOnDateSelection()
                                     ->hasToday()
                                     ->default(now())
                                     ->required(),
@@ -213,10 +214,10 @@ class OrderForm
                                                     ->visible(fn (Get $get): bool => filled($get('../../packaging_id')))
                                                     ->afterStateUpdated(self::setQuantityFromBox(...)),
 
-                                                Placeholder::make('shipped_quantity')
+                                                TextEntry::make('shipped_quantity')
                                                     ->label('تعداد ارسال شده')
                                                     ->visible(fn (?OrderItem $record): bool => (bool) ($record?->exists ?? false))
-                                                    ->content(fn (OrderItem $record): string => $record->shippedQuantity() > 0
+                                                    ->state(fn (OrderItem $record): string => $record->shippedQuantity() > 0
                                                         ? "{$record->shippedQuantity()} دست"
                                                         : 'هنوز ارسال نشده'),
 

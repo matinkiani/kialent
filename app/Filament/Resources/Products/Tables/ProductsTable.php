@@ -42,6 +42,19 @@ class ProductsTable
                     ->suffix(' گرم')
                     ->sortable(),
 
+                TextColumn::make('order_items_count')
+                    ->label('دفعات سفارش')
+                    ->counts('orderItems')
+                    ->sortable()
+                    ->badge()
+                    ->color('gray'),
+
+                TextColumn::make('order_items_sum_quantity')
+                    ->label('مجموع سفارش (دست)')
+                    ->sum('orderItems', 'quantity')
+                    ->sortable()
+                    ->formatStateUsing(fn (int $state): string => number_format($state)),
+
                 TextColumn::make('back_plate_type')
                     ->label('نوع بک‌پلیت')
                     ->badge()
