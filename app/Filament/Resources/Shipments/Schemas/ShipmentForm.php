@@ -6,6 +6,8 @@ use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\PackagingItem;
+use App\Models\Shipment;
+use App\Models\ShipmentItem;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
@@ -168,6 +170,7 @@ class ShipmentForm
                         DatePicker::make('shipped_at')
                             ->label('تاریخ خروج از کارخانه')
                             ->jalali()
+                            ->closeOnDateSelection()
                             ->default(now())
                             ->required(),
 
@@ -210,36 +213,93 @@ class ShipmentForm
                             ->addable(false)
                             ->deletable(false)
                             ->columns(4)
-                            ->afterStateHydrated(function (Repeater $component, ?Model $record) {
-                                $state = $component->getState();
-                                if (empty($state)) {
+                            ->afterStateHydrated(function (Repeater $component, ?Model $record): void {
+                                if (! $record instanceof Shipment) {
                                     return;
                                 }
 
+                                $state = $component->getState();
+                                $state = is_array($state) ? $state : [];
+
+                                /** @var Order|null $order */
+                                $order = $record->order()->with('orderItems.product')->first();
+
+                                if (! $order) {
+                                    return;
+                                }
+
+                                $orderItems = $order->orderItems->keyBy('id');
+
+                                // مجموع ارسال هر قلم روی همه حواله‌ها، با یک کوئری.
+                                $shippedTotals = ShipmentItem::query()
+                                    ->whereIn('order_item_id', $orderItems->keys()->all())
+                                    ->groupBy('order_item_id')
+                                    ->selectRaw('order_item_id, SUM(shipped_quantity) as total')
+                                    ->pluck('total', 'order_item_id');
+
+                                $presentOrderItemIds = [];
+
                                 foreach ($state as $uuid => $item) {
-                                    $orderItemId = $item['order_item_id'] ?? null;
+                                    $orderItemId = isset($item['order_item_id']) ? (int) $item['order_item_id'] : null;
+
                                     if (! $orderItemId) {
                                         continue;
                                     }
 
+                                    $presentOrderItemIds[] = $orderItemId;
+
                                     /** @var OrderItem|null $orderItem */
-                                    $orderItem = OrderItem::with(['product', 'shipmentItems'])->find($orderItemId);
-                                    if ($orderItem) {
-                                        $state[$uuid]['product_name'] = $orderItem->product->name;
-                                        $state[$uuid]['product_weight'] = $orderItem->product->weight;
-                                        $state[$uuid]['weight'] = round(((float) ($orderItem->product->weight ?? 0) * (int) ($state[$uuid]['shipped_quantity'] ?? 0)) / 1000, 3);
+                                    $orderItem = $orderItems->get($orderItemId);
 
-                                        $currentShipmentId = $record?->getKey();
-                                        $shippedElsewhere = $orderItem->shipmentItems()
-                                            ->when($currentShipmentId, fn (Builder $query): Builder => $query->where('shipment_id', '!=', $currentShipmentId))
-                                            ->sum('shipped_quantity');
-
-                                        $state[$uuid]['remaining_quantity'] = $orderItem->quantity - $shippedElsewhere;
+                                    if (! $orderItem) {
+                                        continue;
                                     }
+
+                                    // سقف مجازِ همین حواله = سفارش − ارسال‌های سایر حواله‌ها.
+                                    $currentQuantity = (int) ($item['shipped_quantity'] ?? 0);
+                                    $shippedElsewhere = (int) ($shippedTotals[$orderItemId] ?? 0) - $currentQuantity;
+
+                                    $state[$uuid]['product_name'] = $orderItem->product?->name;
+                                    $state[$uuid]['product_weight'] = $orderItem->product?->weight;
+                                    $state[$uuid]['weight'] = round(((float) ($orderItem->product?->weight ?? 0) * $currentQuantity) / 1000, 3);
+                                    $state[$uuid]['remaining_quantity'] = (int) $orderItem->quantity - $shippedElsewhere;
+                                }
+
+                                // اقلامی که بعد از صدور حواله به سفارش اضافه شده‌اند در
+                                // relationship ریپیتر وجود ندارند؛ آن‌ها را با مقدار ۰
+                                // اضافه می‌کنیم تا قابل بارگیری در همین حواله باشند.
+                                foreach ($orderItems as $orderItem) {
+                                    if (in_array($orderItem->id, $presentOrderItemIds, true)) {
+                                        continue;
+                                    }
+
+                                    $remaining = (int) $orderItem->quantity - (int) ($shippedTotals[$orderItem->id] ?? 0);
+
+                                    if ($remaining <= 0) {
+                                        continue;
+                                    }
+
+                                    $state[(string) str()->uuid()] = [
+                                        'order_item_id' => $orderItem->id,
+                                        'product_name' => $orderItem->product?->name,
+                                        'ordered_quantity' => (int) $orderItem->quantity,
+                                        'remaining_quantity' => $remaining,
+                                        'shipped_quantity' => 0,
+                                        'box_quantity' => 0,
+                                        'product_weight' => $orderItem->product?->weight,
+                                        'weight' => 0,
+                                    ];
                                 }
 
                                 $component->state($state);
                             })
+                            // ردیف‌های تازه با مقدار صفر نباید در دیتابیس ساخته شوند؛
+                            // وگرنه با هر بار باز کردن فرم، ردیف‌های خالی انبار می‌شوند.
+                            ->mutateRelationshipDataBeforeCreateUsing(
+                                fn (array $data): ?array => (int) ($data['shipped_quantity'] ?? 0) > 0 && filled($data['order_item_id'] ?? null)
+                                    ? $data
+                                    : null,
+                            )
                             ->schema([
                                 TextInput::make('product_name')
                                     ->label('عنوان محصول')

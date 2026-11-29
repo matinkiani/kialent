@@ -100,20 +100,26 @@ class ShipmentInfolist
         $record->loadMissing([
             'order.customer',
             'shipmentItems.orderItem.product',
+            'shipmentItems.orderItem.shipmentItems',
         ]);
 
         return $record->shipmentItems
             ->map(function (ShipmentItem $shipmentItem): array {
-                $product = $shipmentItem->orderItem?->product;
+                $orderItem = $shipmentItem->orderItem;
+                $product = $orderItem?->product;
 
                 $shippedQuantity = (int) $shipmentItem->shipped_quantity;
-                $orderedQuantity = (int) ($shipmentItem->orderItem?->quantity ?? 0);
+                $orderedQuantity = (int) ($orderItem?->quantity ?? 0);
+
+                // باقی‌مانده باید نسبت به مجموع ارسال‌های همه حواله‌ها حساب شود،
+                // نه فقط همین حواله؛ وگرنه ارسال‌های قبلی نادیده گرفته می‌شوند.
+                $totalShipped = (int) ($orderItem?->shipmentItems->sum('shipped_quantity') ?? 0);
 
                 return [
                     'product_name' => $product?->name ?? '---',
                     'ordered_quantity' => $orderedQuantity,
                     'shipped_quantity' => $shippedQuantity,
-                    'remaining_quantity' => $orderedQuantity - $shippedQuantity,
+                    'remaining_quantity' => max(0, $orderedQuantity - $totalShipped),
                     'weight' => (string) round(((float) ($product?->weight ?? 0) * $shippedQuantity) / 1000, 3),
                 ];
             })

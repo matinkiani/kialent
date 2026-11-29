@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use RuntimeException;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -92,6 +93,19 @@ class OrderItem extends Model
     public function shipmentItems(): HasMany
     {
         return $this->hasMany(ShipmentItem::class);
+    }
+
+    /**
+     * قلمی که در حواله خروج ارسال شده قابل حذف نیست؛ در غیر این صورت
+     * cascadeOnDelete ردیف‌های حواله را بی‌صدا پاک می‌کند و سابقه ارسال از بین می‌رود.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(function (OrderItem $orderItem): void {
+            if ($orderItem->shipmentItems()->where('shipped_quantity', '>', 0)->exists()) {
+                throw new RuntimeException('این قلم در حواله خروج ارسال شده و قابل حذف نیست.');
+            }
+        });
     }
 
     /**
