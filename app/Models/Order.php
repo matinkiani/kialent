@@ -10,7 +10,6 @@ use App\Observers\OrderObserver;
 use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -93,32 +92,6 @@ class Order extends Model
     public function shipments()
     {
         return $this->hasMany(Shipment::class);
-    }
-
-    /**
-     * اقلام سفارش برای چاپ فرم‌ها.
-     *
-     * در حالت «کم کردن ارسال شده» تعداد هر قلم به «سفارش منهای ارسال‌شده» کاهش می‌یابد
-     * و اقلامِ کاملاً ارسال‌شده از خروجی حذف می‌شوند.
-     *
-     * @return Collection<int, OrderItem>
-     */
-    public function orderItemsForForms(bool $deductShipped = false): Collection
-    {
-        if (! $deductShipped) {
-            return $this->orderItems;
-        }
-
-        return $this->orderItems
-            ->map(function (OrderItem $item): OrderItem {
-                $clone = clone $item;
-
-                $clone->quantity = max(0, $item->quantity - $item->shippedQuantity());
-
-                return $clone;
-            })
-            ->filter(fn (OrderItem $item): bool => $item->quantity > 0)
-            ->values();
     }
 
     public function getActivitylogOptions(): LogOptions
