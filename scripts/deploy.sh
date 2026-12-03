@@ -3,7 +3,8 @@ set -e
 
 cd /opt/kialent
 
-git pull --ff-only
+git fetch --prune origin
+git reset --hard origin/main
 
 docker compose -f compose.yml -f compose.prod.yml up -d --build
 

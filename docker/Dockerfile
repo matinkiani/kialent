@@ -88,7 +88,9 @@ RUN mkdir -p storage/app/public \
         bootstrap/cache \
     && composer dump-autoload --optimize \
     && php artisan storage:link || true \
-    && chown -R app:app storage bootstrap/cache
+    && chown -R app:app storage bootstrap/cache \
+    && cp -a public /opt/public \
+    && chown -R app:app /opt/public
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["php-fpm"]
