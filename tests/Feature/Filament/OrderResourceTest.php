@@ -167,9 +167,6 @@ test('an order can be created with items via the repeater and receives an order 
                     'quantity' => 5,
                     'backing_plate_thickness' => 3.5,
                     'has_shim' => true,
-                    'color' => 'black',
-                    'slot_type' => SlotType::Straight->value,
-                    'chamfer_type' => ChamferType::Standard->value,
                 ],
             ],
         ])
@@ -188,10 +185,7 @@ test('an order can be created with items via the repeater and receives an order 
 
     expect($item->product_id)->toBe($product->id)
         ->and($item->quantity)->toBe(5)
-        ->and($item->has_shim)->toBeTrue()
-        ->and($item->color)->toBe('black')
-        ->and($item->slot_type)->toBe(SlotType::Straight)
-        ->and($item->chamfer_type)->toBe(ChamferType::Standard);
+        ->and($item->has_shim)->toBeTrue();
 });
 
 test('creating multiple orders for the same customer increments the order number', function () {

@@ -40,6 +40,9 @@
                     @endif
                 </td>
                 <td class="border-normal p-2 text-xs text-right">
+                    @if (filled($item->backing_plate_thickness))
+                        <div><span class="font-bold text-gray-700">کفشک:</span> <span dir="ltr">{{ $item->backing_plate_thickness }} mm</span></div>
+                    @endif
                     @if ($item->production_notes && $item->packaging_notes)
                         <div><span class="font-bold text-gray-700">تولید:</span> {!! nl2br(e(trim($item->production_notes))) !!}</div>
                         <div><span class="font-bold text-gray-700">بسته‌بندی:</span> {!! nl2br(e(trim($item->packaging_notes))) !!}</div>

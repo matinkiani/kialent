@@ -153,9 +153,6 @@ class OrderForm
                                                 'product_id' => null, // محصول را خالی می‌گذاریم تا کاربر انتخاب کند
                                                 'quantity' => null,
                                                 'backing_plate_thickness' => $lastItem['backing_plate_thickness'] ?? null,
-                                                'color' => $lastItem['color'] ?? null,
-                                                'slot_type' => $lastItem['slot_type'] ?? null,
-                                                'chamfer_type' => $lastItem['chamfer_type'] ?? null,
                                                 'has_shim' => $lastItem['has_shim'] ?? false,
                                                 'production_notes' => null,
                                                 'packaging_notes' => null,
@@ -227,18 +224,6 @@ class OrderForm
                                                     ->type('text')
                                                     ->step(0.01)
                                                     ->suffix('mm'),
-
-                                                TextInput::make('color')
-                                                    ->label('رنگ')
-                                                    ->maxLength(50),
-
-                                                Select::make('slot_type')
-                                                    ->label('نوع شیار')
-                                                    ->options(SlotType::class),
-
-                                                Select::make('chamfer_type')
-                                                    ->label('نوع پخ')
-                                                    ->options(ChamferType::class),
 
                                                 Flex::make([
                                                     Toggle::make('has_shim')

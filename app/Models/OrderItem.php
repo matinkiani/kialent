@@ -118,6 +118,21 @@ class OrderItem extends Model
         return (int) ($this->shipped_total ?? $this->shipmentItems()->sum('shipped_quantity'));
     }
 
+    /**
+     * عنوان محصول همراه با ضخامت کفشک برای فرم‌های چاپی.
+     * مثال: «پراید جلو (۵ میل)».
+     */
+    public function productNameWithBackingPlate(): string
+    {
+        $name = $this->product?->name ?? '---';
+
+        if (blank($this->backing_plate_thickness)) {
+            return $name;
+        }
+
+        return $name.' ('.rtrim(rtrim((string) $this->backing_plate_thickness, '0'), '.').' میل)';
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()

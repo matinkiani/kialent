@@ -14,9 +14,9 @@
                 <th class="border-normal p-2 text-right">عنوان محصول</th>
                 <th class="border-normal p-2">تعداد</th>
                 <th class="border-normal p-2 w-16">شیم</th>
-                <th class="border-normal p-2 w-10">پخت شده</th>
-                <th class="border-normal p-2 w-10">کوره رفته</th>
-                <th class="border-normal p-2 w-10">رنگ شده</th>
+                <th class="border-normal p-2 w-10">چسب</th>
+                <th class="border-normal p-2 w-10">پخت</th>
+                <th class="border-normal p-2 w-10">ساب / رنگ</th>
             </tr>
         </thead>
         <tbody class="text-sm">
@@ -26,7 +26,7 @@
             <tr>
                 <td class="border-normal p-2" @if($item->production_notes) rowspan="2" @endif>{{ $index + 1 }}</td>
                 <td class="border-normal p-2 text-right">
-                    <span class="font-bold">{{ $item->product->name }}</span>
+                    <span class="font-bold">{{ $item->productNameWithBackingPlate() }}</span>
                     @if ($item->product->description)
                         <div class="text-xs text-gray-700 mt-1">{{ $item->product->description }}</div>
                     @endif

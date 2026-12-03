@@ -86,13 +86,14 @@ test('the production form shows order-level specs instead of per-item spec colum
         ->toContain('copper')
         ->toContain('شیار کج')
         ->toContain('پخ دار')
-        ->toContain('پخت شده')
-        ->toContain('کوره رفته')
-        ->toContain('رنگ شده')
+        ->toContain('چسب')
+        ->toContain('پخت')
+        ->toContain('ساب / رنگ')
+        // ضخامت کفشک در فرم تولید کنار نام محصول می‌آید، نه به‌صورت ستون جداگانه
+        ->toContain('9.5 میل')
         ->not->toContain('کفشک')
         ->not->toContain('بدون شیار')
-        ->not->toContain('بدون پخ')
-        ->not->toContain('9.5');
+        ->not->toContain('بدون پخ');
 });
 
 test('the management form shows order-level specs instead of per-item spec columns', function () {
@@ -122,10 +123,10 @@ test('the management form shows order-level specs instead of per-item spec colum
         ->toContain('silver')
         ->toContain('شیار صاف')
         ->toContain('بدون پخ')
-        ->not->toContain('کفشک')
+        ->toContain('کفشک:')
+        ->toContain('9.5 mm')
         ->not->toContain('شیار کج')
-        ->not->toContain('پخ دار')
-        ->not->toContain('9.5');
+        ->not->toContain('پخ دار');
 });
 
 test('the packaging form shows order-level specs and only filled item specs with the production note', function () {
@@ -167,6 +168,7 @@ test('the delivery form combines production and packaging notes in the توضی�
     $order = Order::factory()->for($customer)->create();
     OrderItem::factory()->for($order)->for(Product::factory()->create())->create([
         'quantity' => 10,
+        'backing_plate_thickness' => 6,
         'production_notes' => 'یادداشت تولید',
         'packaging_notes' => 'یادداشت بسته‌بندی',
     ]);
@@ -184,6 +186,8 @@ test('the delivery form combines production and packaging notes in the توضی�
         ->toContain('یادداشت تولید')
         ->toContain('>بسته‌بندی:</span>')
         ->toContain('یادداشت بسته‌بندی')
+        ->toContain('کفشک:')
+        ->toContain('6.0 mm')
         ->not->toContain('توضیحات بسته‌بندی');
 });
 
