@@ -35,7 +35,7 @@ class AdminPanelProvider extends PanelProvider
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->login()
             ->brandName('KiaLent')
-            ->brandLogo(asset('img/logo3.png'))
+            ->brandLogo(asset('img/logo-trans.png'))
             ->brandLogoHeight('50px')
             ->favicon(asset('img/fav.png'))
             ->colors([
