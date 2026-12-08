@@ -9,6 +9,7 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -35,9 +36,11 @@ class User extends Authenticatable implements FilamentUser
     /** @use HasFactory<UserFactory> */
     use CausesActivity, HasFactory, HasRoles, LogsActivity, Notifiable;
 
+    public const PRESS_OPERATOR_ROLE = 'press_operator';
+
     public function canAccessPanel(Panel $panel): bool
     {
-        return true;
+        return ! $this->hasRole(self::PRESS_OPERATOR_ROLE);
     }
 
     /**
@@ -63,6 +66,14 @@ class User extends Authenticatable implements FilamentUser
         return Str::length($initials) > 1
             ? Str::substr($initials, 0, 1).Str::substr($initials, -1)
             : $initials;
+    }
+
+    /**
+     * @return HasMany<BackPlateTransaction, $this>
+     */
+    public function backPlateTransactions(): HasMany
+    {
+        return $this->hasMany(BackPlateTransaction::class, 'operator_id');
     }
 
     public function getActivitylogOptions(): LogOptions
